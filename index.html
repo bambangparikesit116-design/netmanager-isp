@@ -1,0 +1,1999 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NetManager - Database Pelanggan Internet</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .appsheet-shadow {
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+        }
+        .bottom-nav-shadow {
+            box-shadow: 0 -2px 12px rgba(15, 23, 42, 0.08);
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-blue-100 selection:text-blue-900">
+
+    <!-- Login View (Ditampilkan pertama kali sebelum sesi terautentikasi) -->
+    <div id="login-view" class="min-h-screen bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 flex items-center justify-center p-4">
+        <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-200/80">
+            <!-- Header Brand -->
+            <div class="bg-gradient-to-r from-blue-700 to-indigo-700 p-6 text-white text-center relative overflow-hidden">
+                <div class="w-14 h-14 bg-white/15 backdrop-blur-sm rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-inner border border-white/20">
+                    <i class="fa-solid fa-wifi text-2xl text-cyan-300"></i>
+                </div>
+                <h1 class="text-xl font-bold tracking-tight">NetManager ISP</h1>
+                <p class="text-xs text-blue-100 mt-1">Sistem Database Pelanggan & Operasional Jaringan</p>
+            </div>
+
+            <!-- Form Login -->
+            <div class="p-6 space-y-5">
+                <div id="login-error" class="hidden bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium px-3.5 py-2.5 rounded-xl flex items-center gap-2">
+                    <i class="fa-solid fa-circle-exclamation text-rose-500"></i>
+                    <span id="login-error-text">Username atau kata sandi salah.</span>
+                </div>
+
+                <form onsubmit="handleLogin(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">Username</label>
+                        <div class="relative">
+                            <i class="fa-solid fa-user absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                            <input type="text" id="login-username" required autocomplete="username" placeholder="Masukkan username (admin / teknisi)"
+                                class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none transition">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">Kata Sandi</label>
+                        <div class="relative">
+                            <i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                            <input type="password" id="login-password" required autocomplete="current-password" placeholder="Masukkan kata sandi"
+                                class="w-full pl-10 pr-10 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none transition">
+                            <button type="button" onclick="togglePasswordVisibility()" title="Tampilkan/Sembunyikan Sandi"
+                                class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1">
+                                <i id="password-eye-icon" class="fa-solid fa-eye text-sm"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-semibold rounded-xl shadow-md shadow-blue-600/25 transition flex items-center justify-center gap-2 text-sm">
+                        <i class="fa-solid fa-right-to-bracket"></i>
+                        <span>Masuk ke Aplikasi</span>
+                    </button>
+                </form>
+
+                <!-- Info & Tombol Isi Cepat Akun Demo disembunyikan pada tampilan awal -->
+                <div id="demo-credentials-panel" class="hidden pt-4 border-t border-slate-100 space-y-2.5">
+                    <p class="text-[11px] font-semibold text-slate-500 text-center uppercase tracking-wider">Isi Cepat Akun Demo (Uji Coba Lokal)</p>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button type="button" onclick="fillDemoLogin('admin', 'admin123')"
+                            class="p-2.5 rounded-xl border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-left transition group">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-600 text-white">ADMIN</span>
+                                <i class="fa-solid fa-arrow-right text-[10px] text-indigo-400 group-hover:translate-x-0.5 transition"></i>
+                            </div>
+                            <p class="text-xs font-bold text-slate-800 mt-1.5">admin</p>
+                            <p class="text-[10px] text-slate-500 font-mono">Pass: admin123</p>
+                        </button>
+
+                        <button type="button" onclick="fillDemoLogin('teknisi', 'teknisi123')"
+                            class="p-2.5 rounded-xl border border-amber-200 bg-amber-50/70 hover:bg-amber-100 text-left transition group">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-600 text-white">TEKNISI</span>
+                                <i class="fa-solid fa-arrow-right text-[10px] text-amber-400 group-hover:translate-x-0.5 transition"></i>
+                            </div>
+                            <p class="text-xs font-bold text-slate-800 mt-1.5">teknisi</p>
+                            <p class="text-[10px] text-slate-500 font-mono">Pass: teknisi123</p>
+                        </button>
+                    </div>
+                    <p class="text-[10px] text-slate-400 text-center leading-relaxed">
+                        Catatan: Kredensial demo ini digunakan untuk pratinjau lokal. Untuk produksi, sambungkan ke autentikasi server/database online.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main App Container (Tersembunyi hingga pengguna berhasil login) -->
+    <div id="app-view" class="hidden min-h-screen flex flex-col max-w-5xl mx-auto bg-slate-50 shadow-xl relative border-x border-slate-200">
+        
+        <!-- Top App Bar -->
+        <header class="bg-blue-700 text-white sticky top-0 z-30 shadow-md">
+            <div class="px-4 py-3 flex items-center justify-between gap-2">
+                <div class="flex items-center space-x-3 min-w-0">
+                    <div class="bg-white/15 p-2 rounded-xl backdrop-blur-sm shrink-0">
+                        <i class="fa-solid fa-wifi text-xl text-cyan-300"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <h1 class="font-bold text-base sm:text-lg leading-tight tracking-tight truncate" id="header-title">Dashboard</h1>
+                        <div class="flex items-center gap-1.5 mt-0.5">
+                            <span id="user-display-name" class="text-[11px] text-blue-100 font-medium truncate">Admin Utama</span>
+                            <span id="user-role-badge" class="text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-indigo-500 text-white shrink-0">ADMIN</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-2 shrink-0">
+                    <button id="btn-download-html" onclick="downloadHtmlFile()" title="Unduh File HTML" class="bg-blue-800/80 hover:bg-blue-900 text-blue-100 text-xs px-2.5 py-2 rounded-lg font-medium transition flex items-center gap-1.5 border border-blue-600/50">
+                        <i class="fa-solid fa-download"></i>
+                        <span class="hidden sm:inline">Unduh HTML</span>
+                    </button>
+                    <button id="btn-manage-users" onclick="openUserManagementModal()" title="Kelola User Login" class="hidden bg-blue-800/80 hover:bg-blue-900 text-blue-100 text-xs px-2.5 py-2 rounded-lg font-medium transition flex items-center gap-1.5 border border-blue-600/50">
+                        <i class="fa-solid fa-user-gear"></i>
+                        <span class="hidden sm:inline">Akun Login</span>
+                    </button>
+                    <button id="btn-reset-demo" onclick="confirmResetData()" title="Reset ke Data Awal" class="bg-blue-800/80 hover:bg-blue-900 text-blue-100 text-xs px-2.5 py-2 rounded-lg font-medium transition flex items-center gap-1.5 border border-blue-600/50">
+                        <i class="fa-solid fa-rotate-right"></i>
+                        <span class="hidden sm:inline">Reset Demo</span>
+                    </button>
+                    <button onclick="handleLogout()" title="Keluar dari Aplikasi" class="bg-rose-600 hover:bg-rose-700 text-white text-xs px-3 py-2 rounded-lg font-semibold transition flex items-center gap-1.5 shadow-xs">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                        <span>Keluar</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Toast Notification Container -->
+        <div id="toast-container" class="fixed top-16 right-4 left-4 sm:left-auto sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+        <!-- Main Content Area -->
+        <main id="app-content" class="flex-1 p-4 pb-24 overflow-y-auto">
+            <!-- Dynamic views will be rendered here -->
+        </main>
+
+        <!-- Floating Action Button (FAB) like AppSheet -->
+        <button id="fab-button" onclick="handleFabClick()" class="hidden fixed bottom-20 right-5 sm:right-[calc(50%-30rem+1.5rem)] z-30 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white w-14 h-14 rounded-2xl shadow-lg shadow-blue-600/30 flex items-center justify-center transition-all duration-200">
+            <i class="fa-solid fa-plus text-xl"></i>
+        </button>
+
+        <!-- Bottom Navigation Bar (AppSheet Mobile/Tablet Navigation Style) -->
+        <nav class="bg-white border-t border-slate-200 fixed bottom-0 left-0 right-0 max-w-5xl mx-auto z-30 bottom-nav-shadow">
+            <div id="bottom-nav-grid" class="grid grid-cols-5 h-16">
+                <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn flex flex-col items-center justify-center gap-1 text-blue-600 font-semibold transition">
+                    <i class="fa-solid fa-chart-pie text-lg"></i>
+                    <span class="text-[11px]">Dashboard</span>
+                </button>
+                <button onclick="switchTab('pelanggan')" data-tab="pelanggan" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-500 hover:text-blue-600 font-medium transition">
+                    <i class="fa-solid fa-users text-lg"></i>
+                    <span class="text-[11px]">Pelanggan</span>
+                </button>
+                <button onclick="switchTab('tagihan')" data-tab="tagihan" data-admin-only="true" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-500 hover:text-blue-600 font-medium transition relative">
+                    <i class="fa-solid fa-file-invoice-dollar text-lg"></i>
+                    <span class="text-[11px]">Tagihan</span>
+                    <span id="badge-tagihan" class="hidden absolute top-2 right-1/4 bg-rose-500 text-white text-[9px] font-bold px-1.5 py-0.2 rounded-full">0</span>
+                </button>
+                <button onclick="switchTab('tiket')" data-tab="tiket" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-500 hover:text-blue-600 font-medium transition relative">
+                    <i class="fa-solid fa-screwdriver-wrench text-lg"></i>
+                    <span class="text-[11px]">Gangguan</span>
+                    <span id="badge-tiket" class="hidden absolute top-2 right-1/4 bg-amber-500 text-white text-[9px] font-bold px-1.5 py-0.2 rounded-full">0</span>
+                </button>
+                <button onclick="switchTab('paket')" data-tab="paket" data-admin-only="true" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-500 hover:text-blue-600 font-medium transition">
+                    <i class="fa-solid fa-box-open text-lg"></i>
+                    <span class="text-[11px]">Paket</span>
+                </button>
+            </div>
+        </nav>
+    </div>
+
+    <!-- Modal Overlay -->
+    <div id="modal-overlay" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-40 hidden flex items-end sm:items-center justify-center p-0 sm:p-4 transition-opacity">
+        <div id="modal-container" class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-2xl max-h-[90vh] flex flex-col overflow-hidden transform transition-all">
+            <!-- Modal Header -->
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/80">
+                <h3 id="modal-title" class="font-bold text-slate-800 text-base">Judul Modal</h3>
+                <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-200/70 hover:bg-slate-300 text-slate-600 flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <!-- Modal Body -->
+            <div id="modal-body" class="p-5 overflow-y-auto space-y-4">
+                <!-- Dynamic Form / Detail Content -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. AUTHENTICATION, RBAC & INITIAL DATABASE
+        // ==========================================
+        const STORAGE_KEY = 'netmanager_isp_db_v1';
+        const SESSION_KEY = 'netmanager_auth_session_v1';
+        const USERS_KEY = 'netmanager_users_v1';
+
+        const DEFAULT_USERS = [
+            { id: 'USR-ADMIN', username: 'admin', password: 'admin123', role: 'admin', name: 'Admin Utama' },
+            { id: 'USR-TEKNISI', username: 'teknisi', password: 'teknisi123', role: 'teknisi', name: 'Andi (Teknisi Lapangan)' }
+        ];
+
+        let appUsers = loadUsers();
+        let currentUser = loadSession();
+
+        const defaultData = {
+            paket: [
+                { id: 'PKT-01', nama: 'Paket Hemat', kecepatan: '10 Mbps', harga: 150000, keterangan: 'Cocok untuk 1-3 perangkat (Browsing & Sosmed)' },
+                { id: 'PKT-02', nama: 'Paket Keluarga', kecepatan: '20 Mbps', harga: 220000, keterangan: 'Cocok untuk streaming HD & WFH keluarga' },
+                { id: 'PKT-03', nama: 'Paket Bisnis', kecepatan: '50 Mbps', harga: 450000, keterangan: 'Prioritas bandwidth untuk kantor, kafe & usaha' }
+            ],
+            pelanggan: [
+                {
+                    id: 'PLG-001',
+                    nama: 'Budi Santoso',
+                    no_wa: '6281234567890',
+                    alamat: 'Jl. Merpati No. 12, RT 02/RW 05, Klaten',
+                    koordinat: '-7.7058, 110.6015',
+                    id_paket: 'PKT-02',
+                    ip_address: '192.168.10.2',
+                    odp: 'ODP-01 (Tiang Masjid)',
+                    tgl_pasang: '2026-01-15',
+                    status: 'Aktif'
+                },
+                {
+                    id: 'PLG-002',
+                    nama: 'Siti Aminah',
+                    no_wa: '6285712349876',
+                    alamat: 'Perum Griya Indah Blok C-4, Klaten',
+                    koordinat: '-7.7082, 110.6041',
+                    id_paket: 'PKT-01',
+                    ip_address: '192.168.10.3',
+                    odp: 'ODP-01 (Tiang Masjid)',
+                    tgl_pasang: '2026-02-10',
+                    status: 'Aktif'
+                },
+                {
+                    id: 'PLG-003',
+                    nama: 'Warung Kopi Mas Joko',
+                    no_wa: '6281398765432',
+                    alamat: 'Jl. Pemuda Selatan No. 88, Klaten',
+                    koordinat: '-7.7105, 110.5989',
+                    id_paket: 'PKT-03',
+                    ip_address: '192.168.10.4',
+                    odp: 'ODP-02 (Pertigaan Pasar)',
+                    tgl_pasang: '2026-03-01',
+                    status: 'Aktif'
+                },
+                {
+                    id: 'PLG-004',
+                    nama: 'Ahmad Fauzi',
+                    no_wa: '6289654321098',
+                    alamat: 'Dusun Krajan RT 04/RW 01, Klaten',
+                    koordinat: '-7.7021, 110.6080',
+                    id_paket: 'PKT-01',
+                    ip_address: '192.168.10.5',
+                    odp: 'ODP-03 (Pos Ronda)',
+                    tgl_pasang: '2026-04-20',
+                    status: 'Isolir'
+                },
+                {
+                    id: 'PLG-005',
+                    nama: 'Dewi Lestari',
+                    no_wa: '6282145678901',
+                    alamat: 'Jl. Melati No. 5, Klaten',
+                    koordinat: '-7.7040, 110.6002',
+                    id_paket: 'PKT-02',
+                    ip_address: '192.168.10.6',
+                    odp: 'ODP-01 (Tiang Masjid)',
+                    tgl_pasang: '2025-11-12',
+                    status: 'Nonaktif'
+                }
+            ],
+            tagihan: [
+                {
+                    id: 'INV-202612-001',
+                    id_pelanggan: 'PLG-001',
+                    bulan_tahun: 'Desember 2026',
+                    nominal: 220000,
+                    status_bayar: 'Lunas',
+                    tgl_bayar: '2026-12-01',
+                    metode_bayar: 'Transfer BCA'
+                },
+                {
+                    id: 'INV-202612-002',
+                    id_pelanggan: 'PLG-002',
+                    bulan_tahun: 'Desember 2026',
+                    nominal: 150000,
+                    status_bayar: 'Belum Bayar',
+                    tgl_bayar: '',
+                    metode_bayar: '-'
+                },
+                {
+                    id: 'INV-202612-003',
+                    id_pelanggan: 'PLG-003',
+                    bulan_tahun: 'Desember 2026',
+                    nominal: 450000,
+                    status_bayar: 'Belum Bayar',
+                    tgl_bayar: '',
+                    metode_bayar: '-'
+                },
+                {
+                    id: 'INV-202611-004',
+                    id_pelanggan: 'PLG-004',
+                    bulan_tahun: 'November 2026',
+                    nominal: 150000,
+                    status_bayar: 'Belum Bayar',
+                    tgl_bayar: '',
+                    metode_bayar: '-'
+                }
+            ],
+            tiket: [
+                {
+                    id: 'TKT-001',
+                    id_pelanggan: 'PLG-002',
+                    tanggal_lapor: '2026-12-01',
+                    keluhan: 'Lampu indikator LOS berkedip merah di modem ONT.',
+                    status_tiket: 'Terbuka',
+                    teknisi: 'Andi Pratama',
+                    catatan_perbaikan: ''
+                },
+                {
+                    id: 'TKT-002',
+                    id_pelanggan: 'PLG-003',
+                    tanggal_lapor: '2026-11-30',
+                    keluhan: 'Koneksi lambat saat jam ramai malam hari.',
+                    status_tiket: 'Proses',
+                    teknisi: 'Rizky Hidayat',
+                    catatan_perbaikan: 'Sedang pengecekan redaman kabel dropcore & ganti channel WiFi.'
+                },
+                {
+                    id: 'TKT-003',
+                    id_pelanggan: 'PLG-001',
+                    tanggal_lapor: '2026-11-25',
+                    keluhan: 'Ganti password WiFi rumah.',
+                    status_tiket: 'Selesai',
+                    teknisi: 'Andi Pratama',
+                    catatan_perbaikan: 'Remote setting via ACS/IP lokal selesai.'
+                }
+            ]
+        };
+
+        let db = loadDatabase();
+        let currentTab = 'dashboard';
+        let filters = {
+            pelangganSearch: '',
+            pelangganStatus: 'Semua',
+            tagihanSearch: '',
+            tagihanStatus: 'Semua',
+            tiketStatus: 'Semua'
+        };
+
+        // ==========================================
+        // 1B. AUTHENTICATION & SESSION HANDLERS
+        // ==========================================
+        function loadUsers() {
+            try {
+                const raw = localStorage.getItem(USERS_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        return parsed;
+                    }
+                }
+            } catch (e) {
+                console.error('Gagal memuat daftar user login:', e);
+            }
+            return JSON.parse(JSON.stringify(DEFAULT_USERS));
+        }
+
+        function saveUsers() {
+            try {
+                localStorage.setItem(USERS_KEY, JSON.stringify(appUsers));
+            } catch (e) {
+                showToast('Gagal menyimpan perubahan akun login.', 'error');
+            }
+        }
+
+        function loadSession() {
+            try {
+                const raw = sessionStorage.getItem(SESSION_KEY) || localStorage.getItem(SESSION_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && parsed.username && (parsed.role === 'admin' || parsed.role === 'teknisi')) {
+                        return parsed;
+                    }
+                }
+            } catch (e) {
+                console.error('Gagal membaca sesi:', e);
+            }
+            return null;
+        }
+
+        function saveSession(userObj) {
+            currentUser = userObj;
+            const serialized = JSON.stringify(userObj);
+            sessionStorage.setItem(SESSION_KEY, serialized);
+            localStorage.setItem(SESSION_KEY, serialized);
+        }
+
+        function isAdmin() {
+            return currentUser && currentUser.role === 'admin';
+        }
+
+        function requireAdminAccess() {
+            if (!isAdmin()) {
+                showToast('Akses ditolak: Fitur ini hanya tersedia untuk Admin.', 'error');
+                return false;
+            }
+            return true;
+        }
+
+        function fillDemoLogin(username, password) {
+            document.getElementById('login-username').value = username;
+            document.getElementById('login-password').value = password;
+            document.getElementById('login-error').classList.add('hidden');
+        }
+
+        function togglePasswordVisibility() {
+            const pwdInput = document.getElementById('login-password');
+            const eyeIcon = document.getElementById('password-eye-icon');
+            if (pwdInput.type === 'password') {
+                pwdInput.type = 'text';
+                eyeIcon.classList.remove('fa-eye');
+                eyeIcon.classList.add('fa-eye-slash');
+            } else {
+                pwdInput.type = 'password';
+                eyeIcon.classList.remove('fa-eye-slash');
+                eyeIcon.classList.add('fa-eye');
+            }
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const usernameInput = document.getElementById('login-username').value.trim().toLowerCase();
+            const passwordInput = document.getElementById('login-password').value;
+            const errorBox = document.getElementById('login-error');
+
+            const matchedUser = appUsers.find(
+                u => u.username.toLowerCase() === usernameInput && u.password === passwordInput
+            );
+
+            if (!matchedUser) {
+                errorBox.classList.remove('hidden');
+                return;
+            }
+
+            errorBox.classList.add('hidden');
+            saveSession({
+                id: matchedUser.id,
+                username: matchedUser.username,
+                name: matchedUser.name,
+                role: matchedUser.role
+            });
+
+            initializeAuthenticatedApp();
+            showToast(`Selamat datang, ${matchedUser.name}!`);
+        }
+
+        function handleLogout() {
+            currentUser = null;
+            sessionStorage.removeItem(SESSION_KEY);
+            localStorage.removeItem(SESSION_KEY);
+            closeModal();
+
+            document.getElementById('app-view').classList.add('hidden');
+            document.getElementById('login-view').classList.remove('hidden');
+            document.getElementById('login-password').value = '';
+        }
+
+        function applyRolePermissionsUI() {
+            if (!currentUser) return;
+
+            const adminMode = isAdmin();
+            document.getElementById('user-display-name').textContent = currentUser.name;
+
+            const roleBadge = document.getElementById('user-role-badge');
+            if (adminMode) {
+                roleBadge.textContent = 'ADMIN';
+                roleBadge.className = 'text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-indigo-500 text-white shrink-0';
+            } else {
+                roleBadge.textContent = 'TEKNISI';
+                roleBadge.className = 'text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500 text-white shrink-0';
+            }
+
+            // Tampilkan/sembunyikan tombol khusus Admin di header
+            const manageUsersBtn = document.getElementById('btn-manage-users');
+            if (adminMode) manageUsersBtn.classList.remove('hidden');
+            else manageUsersBtn.classList.add('hidden');
+
+            const resetBtn = document.getElementById('btn-reset-demo');
+            if (adminMode) resetBtn.classList.remove('hidden');
+            else resetBtn.classList.add('hidden');
+
+            // Tampilkan/sembunyikan tab khusus Admin di navigasi bawah
+            const navGrid = document.getElementById('bottom-nav-grid');
+            document.querySelectorAll('[data-admin-only="true"]').forEach(el => {
+                if (adminMode) el.classList.remove('hidden');
+                else el.classList.add('hidden');
+            });
+
+            if (adminMode) {
+                navGrid.classList.remove('grid-cols-3');
+                navGrid.classList.add('grid-cols-5');
+            } else {
+                navGrid.classList.remove('grid-cols-5');
+                navGrid.classList.add('grid-cols-3');
+            }
+        }
+
+        function initializeAuthenticatedApp() {
+            if (!currentUser) {
+                document.getElementById('login-view').classList.remove('hidden');
+                document.getElementById('app-view').classList.add('hidden');
+                return;
+            }
+
+            document.getElementById('login-view').classList.add('hidden');
+            document.getElementById('app-view').classList.remove('hidden');
+
+            applyRolePermissionsUI();
+            updateBadges();
+            switchTab('dashboard');
+        }
+
+        // ==========================================
+        // 1C. USER LOGIN MANAGEMENT (ADMIN ONLY)
+        // ==========================================
+        function openUserManagementModal() {
+            if (!requireAdminAccess()) return;
+
+            const body = `
+                <div class="space-y-3.5 text-sm">
+                    <p class="text-xs text-slate-500 leading-relaxed">
+                        Ubah nama tampilan, username, atau kata sandi akun login. Perubahan tersimpan di penyimpanan lokal browser (<span class="font-mono">localStorage</span>).
+                    </p>
+                    <div class="space-y-3">
+                        ${appUsers.map(u => {
+                            const isAdminRole = u.role === 'admin';
+                            const badgeClass = isAdminRole
+                                ? 'bg-indigo-100 text-indigo-700 border-indigo-200'
+                                : 'bg-amber-100 text-amber-800 border-amber-200';
+                            return `
+                                <div class="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/80 flex items-center justify-between gap-3">
+                                    <div class="min-w-0">
+                                        <div class="flex items-center gap-2 flex-wrap">
+                                            <span class="font-bold text-slate-800 truncate">${u.name}</span>
+                                            <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full border ${badgeClass}">${u.role}</span>
+                                        </div>
+                                        <p class="text-xs text-slate-500 mt-1">
+                                            Username: <span class="font-mono font-semibold text-slate-700">${u.username}</span>
+                                        </p>
+                                        <p class="text-xs text-slate-500 mt-0.5">
+                                            Kata Sandi: <span class="font-mono font-semibold text-slate-700">${u.password}</span>
+                                        </p>
+                                    </div>
+                                    <button type="button" onclick="openEditUserForm('${u.id}')"
+                                        class="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition flex items-center gap-1.5 shrink-0">
+                                        <i class="fa-solid fa-pen-to-square"></i>
+                                        <span>Edit</span>
+                                    </button>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                    <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                        <button type="button" onclick="resetUsersToDefault()"
+                            class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-amber-100 text-slate-700 hover:text-amber-800 text-xs font-semibold transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-rotate-left"></i>
+                            <span>Kembalikan Akun Default</span>
+                        </button>
+                        <button type="button" onclick="closeModal()"
+                            class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition">
+                            Tutup
+                        </button>
+                    </div>
+                </div>
+            `;
+            openModal('Kelola User Login', body);
+        }
+
+        function openEditUserForm(userId) {
+            if (!requireAdminAccess()) return;
+            const userObj = appUsers.find(u => u.id === userId);
+            if (!userObj) return;
+
+            const body = `
+                <form onsubmit="saveUserCredentials(event, '${userObj.id}')" class="space-y-3.5 text-sm">
+                    <div class="bg-blue-50 border border-blue-100 rounded-xl px-3.5 py-2.5 flex items-center justify-between">
+                        <span class="text-xs text-blue-800 font-medium">Peran Akun</span>
+                        <span class="text-xs font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-blue-600 text-white">${userObj.role}</span>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Tampilan *</label>
+                        <input type="text" name="name" required value="${userObj.name}"
+                            class="w-full px-3.5 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Username Login *</label>
+                        <input type="text" name="username" required value="${userObj.username}"
+                            class="w-full px-3.5 py-2 border border-slate-300 rounded-xl font-mono focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Kata Sandi Baru *</label>
+                        <input type="text" name="password" required minlength="4" value="${userObj.password}"
+                            class="w-full px-3.5 py-2 border border-slate-300 rounded-xl font-mono focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div class="flex gap-2 pt-2">
+                        <button type="button" onclick="openUserManagementModal()"
+                            class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-semibold transition">
+                            Kembali
+                        </button>
+                        <button type="submit"
+                            class="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold transition">
+                            Simpan Perubahan
+                        </button>
+                    </div>
+                </form>
+            `;
+            openModal(`Edit User (${userObj.role.toUpperCase()})`, body);
+        }
+
+        function saveUserCredentials(e, userId) {
+            e.preventDefault();
+            if (!requireAdminAccess()) return;
+
+            const fd = new FormData(e.target);
+            const name = fd.get('name').trim();
+            const username = fd.get('username').trim();
+            const password = fd.get('password').trim();
+
+            if (!name || !username || !password) {
+                showToast('Nama, username, dan kata sandi wajib diisi.', 'error');
+                return;
+            }
+
+            const duplicateUsername = appUsers.some(
+                u => u.id !== userId && u.username.toLowerCase() === username.toLowerCase()
+            );
+            if (duplicateUsername) {
+                showToast('Username tersebut sudah dipakai akun lain.', 'error');
+                return;
+            }
+
+            const idx = appUsers.findIndex(u => u.id === userId);
+            if (idx === -1) return;
+
+            appUsers[idx] = {
+                ...appUsers[idx],
+                name,
+                username,
+                password
+            };
+            saveUsers();
+
+            // Jika akun yang sedang login ikut diubah, sinkronkan sesi aktif
+            if (currentUser && currentUser.id === userId) {
+                saveSession({
+                    id: appUsers[idx].id,
+                    username: appUsers[idx].username,
+                    name: appUsers[idx].name,
+                    role: appUsers[idx].role
+                });
+                applyRolePermissionsUI();
+            }
+
+            showToast(`Kredensial akun "${username}" berhasil diperbarui.`);
+            openUserManagementModal();
+        }
+
+        function resetUsersToDefault() {
+            if (!requireAdminAccess()) return;
+            appUsers = JSON.parse(JSON.stringify(DEFAULT_USERS));
+            saveUsers();
+
+            if (currentUser) {
+                const refreshed = appUsers.find(u => u.id === currentUser.id) || appUsers.find(u => u.role === currentUser.role);
+                if (refreshed) {
+                    saveSession({
+                        id: refreshed.id,
+                        username: refreshed.username,
+                        name: refreshed.name,
+                        role: refreshed.role
+                    });
+                    applyRolePermissionsUI();
+                }
+            }
+
+            showToast('Daftar user login dikembalikan ke pengaturan default.', 'warning');
+            openUserManagementModal();
+        }
+
+        // ==========================================
+        // 2. HELPER & STORAGE FUNCTIONS
+        // ==========================================
+        function loadDatabase() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) return JSON.parse(saved);
+            } catch (e) {
+                console.error('Gagal memuat localStorage:', e);
+            }
+            return JSON.parse(JSON.stringify(defaultData));
+        }
+
+        function saveDatabase() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+                updateBadges();
+            } catch (e) {
+                showToast('Gagal menyimpan data ke browser.', 'error');
+            }
+        }
+
+        function formatRupiah(angka) {
+            return new Intl.NumberFormat('id-ID', {
+                style: 'currency',
+                currency: 'IDR',
+                minimumFractionDigits: 0
+            }).format(angka || 0);
+        }
+
+        function getPaketById(id) {
+            return db.paket.find(p => p.id === id) || { nama: 'Paket Dihapus', kecepatan: '-', harga: 0 };
+        }
+
+        function getPelangganById(id) {
+            return db.pelanggan.find(p => p.id === id) || { nama: 'Pelanggan Dihapus', no_wa: '', alamat: '-', ip_address: '-', odp: '-', koordinat: '' };
+        }
+
+        function generateId(prefix, list) {
+            const num = list.length + 1;
+            const randomPart = Math.floor(100 + Math.random() * 900);
+            return `${prefix}-${String(num).padStart(3, '0')}-${randomPart}`;
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgClass = type === 'success' ? 'bg-emerald-600' : type === 'warning' ? 'bg-amber-600' : 'bg-rose-600';
+            const iconClass = type === 'success' ? 'fa-circle-check' : type === 'warning' ? 'fa-triangle-exclamation' : 'fa-circle-xmark';
+
+            toast.className = `${bgClass} text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-3 text-sm font-medium transform transition-all duration-300 translate-y-2 opacity-0 pointer-events-auto`;
+            toast.innerHTML = `<i class="fa-solid ${iconClass} text-base"></i><span class="flex-1">${message}</span>`;
+
+            container.appendChild(toast);
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        function updateBadges() {
+            const unpaidCount = db.tagihan.filter(t => t.status_bayar === 'Belum Bayar').length;
+            const openTicketCount = db.tiket.filter(t => t.status_tiket !== 'Selesai').length;
+
+            const badgeTagihan = document.getElementById('badge-tagihan');
+            const badgeTiket = document.getElementById('badge-tiket');
+
+            if (unpaidCount > 0) {
+                badgeTagihan.textContent = unpaidCount;
+                badgeTagihan.classList.remove('hidden');
+            } else {
+                badgeTagihan.classList.add('hidden');
+            }
+
+            if (openTicketCount > 0) {
+                badgeTiket.textContent = openTicketCount;
+                badgeTiket.classList.remove('hidden');
+            } else {
+                badgeTiket.classList.add('hidden');
+            }
+        }
+
+        // ==========================================
+        // 3. NAVIGATION & ROUTING
+        // ==========================================
+        function switchTab(tabName) {
+            // Cegah akses tab khusus Admin jika peran adalah Teknisi
+            if ((tabName === 'tagihan' || tabName === 'paket') && !isAdmin()) {
+                showToast('Menu ini hanya dapat diakses oleh Admin.', 'warning');
+                tabName = 'dashboard';
+            }
+
+            currentTab = tabName;
+
+            // Update Nav Buttons
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if (btn.dataset.tab === tabName) {
+                    btn.classList.remove('text-slate-500', 'font-medium');
+                    btn.classList.add('text-blue-600', 'font-semibold');
+                } else {
+                    btn.classList.add('text-slate-500', 'font-medium');
+                    btn.classList.remove('text-blue-600', 'font-semibold');
+                }
+            });
+
+            // Update Header Title & FAB visibility
+            const titles = {
+                dashboard: 'Dashboard Ringkasan',
+                pelanggan: 'Data Pelanggan',
+                tagihan: 'Tagihan & Pembayaran',
+                tiket: 'Tiket Gangguan',
+                paket: 'Master Paket Internet'
+            };
+            document.getElementById('header-title').textContent = titles[tabName];
+
+            const fab = document.getElementById('fab-button');
+            // FAB disembunyikan di Dashboard, dan untuk Teknisi hanya muncul di tab Gangguan
+            const showFab = (tabName === 'tiket') || (isAdmin() && (tabName === 'pelanggan' || tabName === 'tagihan' || tabName === 'paket'));
+            if (!showFab) {
+                fab.classList.add('hidden');
+            } else {
+                fab.classList.remove('hidden');
+            }
+
+            renderCurrentView();
+        }
+
+        function handleFabClick() {
+            if (currentTab === 'tiket') {
+                openTiketForm();
+                return;
+            }
+            if (!requireAdminAccess()) return;
+            if (currentTab === 'pelanggan') openPelangganForm();
+            else if (currentTab === 'tagihan') openTagihanForm();
+            else if (currentTab === 'paket') openPaketForm();
+        }
+
+        function renderCurrentView() {
+            const container = document.getElementById('app-content');
+            if (currentTab === 'dashboard') renderDashboard(container);
+            else if (currentTab === 'pelanggan') renderPelanggan(container);
+            else if (currentTab === 'tagihan' && isAdmin()) renderTagihan(container);
+            else if (currentTab === 'tiket') renderTiket(container);
+            else if (currentTab === 'paket' && isAdmin()) renderPaket(container);
+        }
+
+        // ==========================================
+        // 4. VIEW: DASHBOARD
+        // ==========================================
+        function renderDashboard(container) {
+            const adminMode = isAdmin();
+            const totalPelanggan = db.pelanggan.length;
+            const aktifCount = db.pelanggan.filter(p => p.status === 'Aktif').length;
+            const isolirCount = db.pelanggan.filter(p => p.status === 'Isolir').length;
+            const nonaktifCount = db.pelanggan.filter(p => p.status === 'Nonaktif').length;
+
+            const currentMonthLabel = 'Desember 2026';
+            const pemasukanBulanIni = db.tagihan
+                .filter(t => t.status_bayar === 'Lunas' && t.bulan_tahun === currentMonthLabel)
+                .reduce((sum, t) => sum + Number(t.nominal), 0);
+
+            const belumBayarList = db.tagihan.filter(t => t.status_bayar === 'Belum Bayar');
+            const totalBelumBayar = belumBayarList.reduce((sum, t) => sum + Number(t.nominal), 0);
+
+            const tiketTerbuka = db.tiket.filter(t => t.status_tiket !== 'Selesai');
+
+            container.innerHTML = `
+                <div class="space-y-5">
+                    <!-- Welcome Banner -->
+                    <div class="bg-gradient-to-r from-blue-600 to-indigo-700 rounded-2xl p-5 text-white shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <span class="text-xs uppercase tracking-wider bg-white/20 px-2.5 py-1 rounded-full font-semibold">Periode: ${currentMonthLabel}</span>
+                            <h2 class="text-xl font-bold mt-2">${adminMode ? 'Ringkasan Operasional & Keuangan' : 'Panel Operasional Teknisi Lapangan'}</h2>
+                            <p class="text-blue-100 text-xs sm:text-sm mt-0.5">${adminMode ? 'Pantau status pelanggan, penagihan, dan tiket teknis secara real-time.' : 'Pantau titik lokasi pelanggan, status koneksi, dan tiket gangguan lapangan.'}</p>
+                        </div>
+                        ${adminMode ? `
+                            <button onclick="generateMassalTagihan()" class="bg-white text-blue-700 hover:bg-blue-50 font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-sm transition flex items-center justify-center gap-2 shrink-0">
+                                <i class="fa-solid fa-bolt text-amber-500"></i>
+                                <span>Generate Tagihan ${currentMonthLabel}</span>
+                            </button>
+                        ` : `
+                            <button onclick="openTiketForm()" class="bg-white text-blue-700 hover:bg-blue-50 font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-sm transition flex items-center justify-center gap-2 shrink-0">
+                                <i class="fa-solid fa-plus text-blue-600"></i>
+                                <span>Catat Tiket Gangguan</span>
+                            </button>
+                        `}
+                    </div>
+
+                    <!-- KPI Grid -->
+                    <div class="grid ${adminMode ? 'grid-cols-2 lg:grid-cols-4' : 'grid-cols-2'} gap-3.5">
+                        <!-- Card 1: Pelanggan -->
+                        <div onclick="switchTab('pelanggan')" class="bg-white p-4 rounded-2xl appsheet-shadow border border-slate-100 cursor-pointer hover:border-blue-300 transition">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-semibold text-slate-500">Total Pelanggan</span>
+                                <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+                                    <i class="fa-solid fa-users text-sm"></i>
+                                </div>
+                            </div>
+                            <p class="text-2xl font-bold text-slate-800 mt-2">${totalPelanggan}</p>
+                            <div class="flex flex-wrap gap-1.5 mt-2 text-[11px] font-medium">
+                                <span class="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">${aktifCount} Aktif</span>
+                                <span class="text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md">${isolirCount} Isolir</span>
+                                <span class="text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md">${nonaktifCount} Off</span>
+                            </div>
+                        </div>
+
+                        ${adminMode ? `
+                            <!-- Card 2: Pemasukan (Admin Only) -->
+                            <div onclick="switchTab('tagihan')" class="bg-white p-4 rounded-2xl appsheet-shadow border border-slate-100 cursor-pointer hover:border-emerald-300 transition">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-semibold text-slate-500">Pemasukan (${currentMonthLabel.split(' ')[0]})</span>
+                                    <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                                        <i class="fa-solid fa-wallet text-sm"></i>
+                                    </div>
+                                </div>
+                                <p class="text-lg sm:text-xl font-bold text-emerald-600 mt-2 truncate">${formatRupiah(pemasukanBulanIni)}</p>
+                                <p class="text-[11px] text-slate-400 mt-2">Dari tagihan berstatus Lunas</p>
+                            </div>
+
+                            <!-- Card 3: Tunggakan (Admin Only) -->
+                            <div onclick="switchTab('tagihan')" class="bg-white p-4 rounded-2xl appsheet-shadow border border-slate-100 cursor-pointer hover:border-rose-300 transition">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-semibold text-slate-500">Belum Bayar</span>
+                                    <div class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center">
+                                        <i class="fa-solid fa-file-invoice text-sm"></i>
+                                    </div>
+                                </div>
+                                <p class="text-lg sm:text-xl font-bold text-rose-600 mt-2 truncate">${formatRupiah(totalBelumBayar)}</p>
+                                <p class="text-[11px] text-rose-600 font-medium mt-2">${belumBayarList.length} invoice menunggu pembayaran</p>
+                            </div>
+                        ` : ''}
+
+                        <!-- Card 4: Tiket Gangguan -->
+                        <div onclick="switchTab('tiket')" class="bg-white p-4 rounded-2xl appsheet-shadow border border-slate-100 cursor-pointer hover:border-amber-300 transition">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-semibold text-slate-500">Tiket Gangguan</span>
+                                <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+                                    <i class="fa-solid fa-triangle-exclamation text-sm"></i>
+                                </div>
+                            </div>
+                            <p class="text-2xl font-bold text-slate-800 mt-2">${tiketTerbuka.length}</p>
+                            <p class="text-[11px] text-amber-700 font-medium mt-2">Perlu penanganan teknisi</p>
+                        </div>
+                    </div>
+
+                    <!-- Actionable Lists -->
+                    <div class="grid grid-cols-1 ${adminMode ? 'lg:grid-cols-2' : ''} gap-4">
+                        ${adminMode ? `
+                            <!-- Tagihan Belum Bayar Terbaru (Admin Only) -->
+                            <div class="bg-white rounded-2xl appsheet-shadow border border-slate-100 overflow-hidden">
+                                <div class="px-4 py-3.5 border-b border-slate-100 flex items-center justify-between">
+                                    <h3 class="font-bold text-sm text-slate-800 flex items-center gap-2">
+                                        <i class="fa-solid fa-clock text-rose-500"></i> Menunggu Pembayaran
+                                    </h3>
+                                    <button onclick="switchTab('tagihan')" class="text-xs text-blue-600 font-semibold hover:underline">Lihat Semua</button>
+                                </div>
+                                <div class="divide-y divide-slate-100">
+                                    ${belumBayarList.length === 0 ? `
+                                        <div class="p-6 text-center text-slate-400 text-xs">Semua tagihan sudah lunas! 🎉</div>
+                                    ` : belumBayarList.slice(0, 4).map(t => {
+                                        const plg = getPelangganById(t.id_pelanggan);
+                                        return `
+                                            <div class="p-3.5 flex items-center justify-between hover:bg-slate-50 transition">
+                                                <div class="min-w-0 pr-2">
+                                                    <p class="font-semibold text-sm text-slate-800 truncate">${plg.nama}</p>
+                                                    <p class="text-xs text-slate-500">${t.bulan_tahun} • <span class="font-semibold text-rose-600">${formatRupiah(t.nominal)}</span></p>
+                                                </div>
+                                                <div class="flex items-center gap-1.5 shrink-0">
+                                                    <button onclick="kirimWhatsAppTagihan('${t.id}')" title="Kirim Pengingat WA" class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white flex items-center justify-center transition">
+                                                        <i class="fa-brands fa-whatsapp"></i>
+                                                    </button>
+                                                    <button onclick="tandaiLunas('${t.id}')" class="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">
+                                                        Lunas
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        `;
+                                    }).join('')}
+                                </div>
+                            </div>
+                        ` : ''}
+
+                        <!-- Tiket Gangguan Aktif -->
+                        <div class="bg-white rounded-2xl appsheet-shadow border border-slate-100 overflow-hidden">
+                            <div class="px-4 py-3.5 border-b border-slate-100 flex items-center justify-between">
+                                <h3 class="font-bold text-sm text-slate-800 flex items-center gap-2">
+                                    <i class="fa-solid fa-wrench text-amber-500"></i> Gangguan Jaringan Aktif
+                                </h3>
+                                <button onclick="switchTab('tiket')" class="text-xs text-blue-600 font-semibold hover:underline">Lihat Semua</button>
+                            </div>
+                            <div class="divide-y divide-slate-100">
+                                ${tiketTerbuka.length === 0 ? `
+                                    <div class="p-6 text-center text-slate-400 text-xs">Tidak ada gangguan jaringan saat ini.</div>
+                                ` : tiketTerbuka.slice(0, 4).map(t => {
+                                    const plg = getPelangganById(t.id_pelanggan);
+                                    const badgeColor = t.status_tiket === 'Terbuka' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-700';
+                                    return `
+                                        <div onclick="openTiketForm('${t.id}')" class="p-3.5 hover:bg-slate-50 transition cursor-pointer">
+                                            <div class="flex items-center justify-between gap-2">
+                                                <p class="font-semibold text-sm text-slate-800 truncate">${plg.nama}</p>
+                                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${badgeColor}">${t.status_tiket}</span>
+                                            </div>
+                                            <p class="text-xs text-slate-600 mt-1 line-clamp-1">${t.keluhan}</p>
+                                            <p class="text-[11px] text-slate-400 mt-1">Teknisi: <span class="text-slate-600 font-medium">${t.teknisi || 'Belum ditugaskan'}</span> • ${t.tanggal_lapor}</p>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ==========================================
+        // 5. VIEW: PELANGGAN
+        // ==========================================
+        function renderPelanggan(container) {
+            const adminMode = isAdmin();
+            const filtered = db.pelanggan.filter(p => {
+                const matchSearch = p.nama.toLowerCase().includes(filters.pelangganSearch.toLowerCase()) ||
+                                    p.alamat.toLowerCase().includes(filters.pelangganSearch.toLowerCase()) ||
+                                    p.ip_address.includes(filters.pelangganSearch) ||
+                                    p.odp.toLowerCase().includes(filters.pelangganSearch.toLowerCase());
+                const matchStatus = filters.pelangganStatus === 'Semua' || p.status === filters.pelangganStatus;
+                return matchSearch && matchStatus;
+            });
+
+            container.innerHTML = `
+                <div class="space-y-4">
+                    <!-- Search & Filter Bar -->
+                    <div class="bg-white p-3.5 rounded-2xl appsheet-shadow border border-slate-100 space-y-3">
+                        <div class="relative">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                            <input type="text" value="${filters.pelangganSearch}" oninput="filters.pelangganSearch = this.value; renderCurrentView();"
+                                placeholder="Cari nama, alamat, IP Address, atau ODP..."
+                                class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition">
+                        </div>
+                        <div class="flex items-center gap-2 overflow-x-auto pb-1">
+                            ${['Semua', 'Aktif', 'Isolir', 'Nonaktif'].map(st => `
+                                <button onclick="filters.pelangganStatus = '${st}'; renderCurrentView();"
+                                    class="px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition ${filters.pelangganStatus === st ? 'bg-blue-600 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
+                                    ${st}
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    <!-- Deck View List (AppSheet Style) -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                        ${filtered.length === 0 ? `
+                            <div class="col-span-full bg-white p-8 rounded-2xl text-center text-slate-400 text-sm border border-slate-100">
+                                Data pelanggan tidak ditemukan.
+                            </div>
+                        ` : filtered.map(p => {
+                            const pkt = getPaketById(p.id_paket);
+                            const statusStyle = p.status === 'Aktif'
+                                ? 'bg-emerald-100 text-emerald-700 border-emerald-200'
+                                : p.status === 'Isolir'
+                                ? 'bg-amber-100 text-amber-700 border-amber-200'
+                                : 'bg-slate-200 text-slate-600 border-slate-300';
+
+                            return `
+                                <div class="bg-white rounded-2xl p-4 appsheet-shadow border border-slate-100 hover:border-blue-300 transition flex flex-col justify-between">
+                                    <div onclick="openPelangganDetail('${p.id}')" class="cursor-pointer">
+                                        <div class="flex items-start justify-between gap-2">
+                                            <div class="flex items-center gap-3 min-w-0">
+                                                <div class="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 font-bold flex items-center justify-center shrink-0 text-sm">
+                                                    ${p.nama.substring(0, 2).toUpperCase()}
+                                                </div>
+                                                <div class="min-w-0">
+                                                    <h4 class="font-bold text-slate-800 text-sm truncate">${p.nama}</h4>
+                                                    <p class="text-xs text-blue-600 font-semibold">${pkt.nama} (${pkt.kecepatan})</p>
+                                                </div>
+                                            </div>
+                                            <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${statusStyle} shrink-0">${p.status}</span>
+                                        </div>
+
+                                        <div class="mt-3 pt-3 border-t border-slate-100 space-y-1.5 text-xs text-slate-600">
+                                            <p class="flex items-start gap-2">
+                                                <i class="fa-solid fa-location-dot text-slate-400 mt-0.5 w-3.5"></i>
+                                                <span class="line-clamp-1">${p.alamat}</span>
+                                            </p>
+                                            <div class="flex items-center justify-between text-[11px] text-slate-500 pt-1">
+                                                <span class="bg-slate-100 px-2 py-0.5 rounded font-mono"><i class="fa-solid fa-network-wired mr-1 text-slate-400"></i>${p.ip_address || '-'}</span>
+                                                <span class="bg-slate-100 px-2 py-0.5 rounded"><i class="fa-solid fa-diagram-project mr-1 text-slate-400"></i>${p.odp || '-'}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Quick Action Bar (AppSheet Inline Actions) -->
+                                    <div class="mt-3.5 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
+                                        <div class="flex items-center gap-1.5">
+                                            <a href="https://wa.me/${p.no_wa}" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white text-xs font-semibold transition flex items-center gap-1">
+                                                <i class="fa-brands fa-whatsapp"></i> Chat
+                                            </a>
+                                            ${p.koordinat ? `
+                                                <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.koordinat)}" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-600 text-sky-700 hover:text-white text-xs font-semibold transition flex items-center gap-1">
+                                                    <i class="fa-solid fa-map-location-dot"></i> Maps
+                                                </a>
+                                            ` : ''}
+                                        </div>
+                                        ${adminMode ? `
+                                            <div class="flex items-center gap-1">
+                                                <button onclick="openPelangganForm('${p.id}')" title="Edit Pelanggan" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-blue-100 text-slate-600 hover:text-blue-700 flex items-center justify-center transition">
+                                                    <i class="fa-solid fa-pen text-xs"></i>
+                                                </button>
+                                                <button onclick="deletePelanggan('${p.id}')" title="Hapus Pelanggan" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-700 flex items-center justify-center transition">
+                                                    <i class="fa-solid fa-trash text-xs"></i>
+                                                </button>
+                                            </div>
+                                        ` : `
+                                            <button onclick="openTiketForPelanggan('${p.id}')" class="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-600 text-amber-700 hover:text-white text-xs font-semibold transition flex items-center gap-1">
+                                                <i class="fa-solid fa-wrench"></i> Lapor Gangguan
+                                            </button>
+                                        `}
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function openPelangganDetail(id) {
+            const adminMode = isAdmin();
+            const p = getPelangganById(id);
+            const pkt = getPaketById(p.id_paket);
+            const riwayatTagihan = db.tagihan.filter(t => t.id_pelanggan === id);
+
+            const body = `
+                <div class="space-y-4">
+                    <div class="bg-blue-50/70 p-4 rounded-2xl border border-blue-100 flex items-center justify-between">
+                        <div>
+                            <span class="text-xs font-mono text-blue-600 font-semibold">${p.id}</span>
+                            <h4 class="text-lg font-bold text-slate-800">${p.nama}</h4>
+                            <p class="text-xs text-slate-600 mt-0.5">${pkt.nama} • ${pkt.kecepatan}${adminMode ? ` (${formatRupiah(pkt.harga)}/bln)` : ''}</p>
+                        </div>
+                        <span class="px-3 py-1 rounded-full text-xs font-bold bg-white shadow-xs text-blue-700 border border-blue-200">${p.status}</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3 text-xs">
+                        <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                            <span class="text-slate-400 block">Nomor WhatsApp</span>
+                            <span class="font-semibold text-slate-800 mt-0.5 block">${p.no_wa}</span>
+                        </div>
+                        <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                            <span class="text-slate-400 block">Tanggal Pasang</span>
+                            <span class="font-semibold text-slate-800 mt-0.5 block">${p.tgl_pasang || '-'}</span>
+                        </div>
+                        <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                            <span class="text-slate-400 block">IP Address</span>
+                            <span class="font-mono font-semibold text-slate-800 mt-0.5 block">${p.ip_address || '-'}</span>
+                        </div>
+                        <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                            <span class="text-slate-400 block">Titik ODP</span>
+                            <span class="font-semibold text-slate-800 mt-0.5 block">${p.odp || '-'}</span>
+                        </div>
+                        <div class="col-span-2 bg-slate-50 p-3 rounded-xl border border-slate-100">
+                            <span class="text-slate-400 block">Alamat Pemasangan</span>
+                            <span class="font-semibold text-slate-800 mt-0.5 block">${p.alamat}</span>
+                        </div>
+                        <div class="col-span-2 bg-slate-50 p-3 rounded-xl border border-slate-100 flex items-center justify-between">
+                            <div>
+                                <span class="text-slate-400 block">Koordinat GPS</span>
+                                <span class="font-mono font-semibold text-slate-800 mt-0.5 block">${p.koordinat || 'Belum diset'}</span>
+                            </div>
+                            ${p.koordinat ? `
+                                <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.koordinat)}" target="_blank" class="px-3 py-1.5 bg-blue-600 text-white rounded-lg font-semibold text-xs hover:bg-blue-700 transition">
+                                    Buka Maps
+                                </a>
+                            ` : ''}
+                        </div>
+                    </div>
+
+                    ${adminMode ? `
+                        <div>
+                            <h5 class="font-bold text-xs uppercase tracking-wider text-slate-500 mb-2">Riwayat Tagihan Pelanggan</h5>
+                            <div class="border border-slate-200 rounded-xl divide-y divide-slate-100 overflow-hidden">
+                                ${riwayatTagihan.length === 0 ? `
+                                    <p class="p-3 text-xs text-slate-400 text-center">Belum ada riwayat tagihan.</p>
+                                ` : riwayatTagihan.map(t => `
+                                    <div class="p-3 flex items-center justify-between text-xs bg-white">
+                                        <div>
+                                            <span class="font-semibold text-slate-800">${t.bulan_tahun}</span>
+                                            <span class="text-slate-400 block">${formatRupiah(t.nominal)}</span>
+                                        </div>
+                                        <span class="px-2.5 py-0.5 rounded-full font-bold ${t.status_bayar === 'Lunas' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
+                                            ${t.status_bayar}
+                                        </span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+
+                        <div class="flex gap-2 pt-2">
+                            <button onclick="closeModal(); openPelangganForm('${p.id}')" class="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold text-sm transition">
+                                Edit Data Pelanggan
+                            </button>
+                        </div>
+                    ` : `
+                        <div class="flex gap-2 pt-2">
+                            <button onclick="closeModal(); openTiketForPelanggan('${p.id}')" class="flex-1 py-2.5 bg-amber-600 hover:bg-amber-700 text-white rounded-xl font-semibold text-sm transition">
+                                Buat Tiket Gangguan untuk Pelanggan Ini
+                            </button>
+                        </div>
+                    `}
+                </div>
+            `;
+            openModal('Detail Pelanggan', body);
+        }
+
+        function openPelangganForm(editId = null) {
+            if (!requireAdminAccess()) return;
+            const isEdit = Boolean(editId);
+            const data = isEdit ? getPelangganById(editId) : {
+                nama: '', no_wa: '628', alamat: '', koordinat: '-7.7058, 110.6015',
+                id_paket: db.paket[0]?.id || '', ip_address: '192.168.10.', odp: 'ODP-01',
+                tgl_pasang: new Date().toISOString().split('T')[0], status: 'Aktif'
+            };
+
+            const body = `
+                <form onsubmit="savePelanggan(event, '${editId || ''}')" class="space-y-3.5 text-sm">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Lengkap *</label>
+                        <input type="text" name="nama" required value="${data.nama}" placeholder="Contoh: Budi Santoso"
+                            class="w-full px-3.5 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">No. WhatsApp (Format 628...) *</label>
+                            <input type="text" name="no_wa" required value="${data.no_wa}" placeholder="628123456789"
+                                class="w-full px-3.5 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Paket Internet *</label>
+                            <select name="id_paket" required class="w-full px-3.5 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white">
+                                ${db.paket.map(pkt => `
+                                    <option value="${pkt.id}" ${pkt.id === data.id_paket ? 'selected' : ''}>${pkt.nama} - ${pkt.kecepatan} (${formatRupiah(pkt.harga)})</option>
+                                `).join('')}
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Alamat Lengkap *</label>
+                        <textarea name="alamat" required rows="2" placeholder="Jl. Merpati No. 12..."
+                            class="w-full px-3.5 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">${data.alamat}</textarea>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">IP Address (Static/PPPoE)</label>
+                            <input type="text" name="ip_address" value="${data.ip_address}" placeholder="192.168.10.x"
+                                class="w-full px-3.5 py-2 border border-slate-300 rounded-xl font-mono text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Titik ODP</label>
+                            <input type="text" name="odp" value="${data.odp}" placeholder="ODP-01"
+                                class="w-full px-3.5 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Koordinat GPS (Lat, Long)</label>
+                            <input type="text" name="koordinat" value="${data.koordinat}" placeholder="-7.705, 110.601"
+                                class="w-full px-3.5 py-2 border border-slate-300 rounded-xl font-mono text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Status Layanan</label>
+                            <select name="status" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white">
+                                ${['Aktif', 'Isolir', 'Nonaktif'].map(st => `
+                                    <option value="${st}" ${st === data.status ? 'selected' : ''}>${st}</option>
+                                `).join('')}
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Pasang</label>
+                        <input type="date" name="tgl_pasang" value="${data.tgl_pasang}"
+                            class="w-full px-3.5 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div class="pt-2 flex gap-2">
+                        <button type="button" onclick="closeModal()" class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-semibold transition">Batal</button>
+                        <button type="submit" class="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold transition">Simpan Data</button>
+                    </div>
+                </form>
+            `;
+            openModal(isEdit ? 'Edit Data Pelanggan' : 'Tambah Pelanggan Baru', body);
+        }
+
+        function savePelanggan(e, editId) {
+            e.preventDefault();
+            if (!requireAdminAccess()) return;
+            const fd = new FormData(e.target);
+            const payload = {
+                nama: fd.get('nama').trim(),
+                no_wa: fd.get('no_wa').replace(/[^0-9]/g, ''),
+                id_paket: fd.get('id_paket'),
+                alamat: fd.get('alamat').trim(),
+                ip_address: fd.get('ip_address').trim(),
+                odp: fd.get('odp').trim(),
+                koordinat: fd.get('koordinat').trim(),
+                status: fd.get('status'),
+                tgl_pasang: fd.get('tgl_pasang')
+            };
+
+            if (editId) {
+                const idx = db.pelanggan.findIndex(p => p.id === editId);
+                if (idx !== -1) db.pelanggan[idx] = { ...db.pelanggan[idx], ...payload };
+                showToast('Data pelanggan berhasil diperbarui.');
+            } else {
+                payload.id = generateId('PLG', db.pelanggan);
+                db.pelanggan.unshift(payload);
+                showToast('Pelanggan baru berhasil ditambahkan.');
+            }
+
+            saveDatabase();
+            closeModal();
+            renderCurrentView();
+        }
+
+        function deletePelanggan(id) {
+            if (!requireAdminAccess()) return;
+            const p = getPelangganById(id);
+            openModal('Konfirmasi Hapus', `
+                <div class="space-y-4 text-center">
+                    <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto text-xl">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-slate-800">Hapus Pelanggan "${p.nama}"?</h4>
+                        <p class="text-xs text-slate-500 mt-1">Data pelanggan ini akan dihapus permanen dari daftar.</p>
+                    </div>
+                    <div class="flex gap-2 pt-2">
+                        <button onclick="closeModal()" class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-semibold text-sm">Batal</button>
+                        <button onclick="executeDeletePelanggan('${id}')" class="flex-1 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-semibold text-sm">Ya, Hapus</button>
+                    </div>
+                </div>
+            `);
+        }
+
+        function executeDeletePelanggan(id) {
+            if (!requireAdminAccess()) return;
+            db.pelanggan = db.pelanggan.filter(p => p.id !== id);
+            saveDatabase();
+            closeModal();
+            renderCurrentView();
+            showToast('Pelanggan telah dihapus.', 'warning');
+        }
+
+        // ==========================================
+        // 6. VIEW: TAGIHAN & PEMBAYARAN
+        // ==========================================
+        function renderTagihan(container) {
+            if (!requireAdminAccess()) return;
+            const filtered = db.tagihan.filter(t => {
+                const plg = getPelangganById(t.id_pelanggan);
+                const matchSearch = plg.nama.toLowerCase().includes(filters.tagihanSearch.toLowerCase()) ||
+                                    t.bulan_tahun.toLowerCase().includes(filters.tagihanSearch.toLowerCase()) ||
+                                    t.id.toLowerCase().includes(filters.tagihanSearch.toLowerCase());
+                const matchStatus = filters.tagihanStatus === 'Semua' || t.status_bayar === filters.tagihanStatus;
+                return matchSearch && matchStatus;
+            });
+
+            container.innerHTML = `
+                <div class="space-y-4">
+                    <!-- Action Banner: Generate Tagihan Massal -->
+                    <div class="bg-blue-50 border border-blue-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h3 class="font-bold text-blue-900 text-sm">Otomatisasi Tagihan Bulanan</h3>
+                            <p class="text-xs text-blue-700 mt-0.5">Buat invoice otomatis untuk seluruh pelanggan berstatus <b>Aktif</b> pada bulan ini.</p>
+                        </div>
+                        <button onclick="generateMassalTagihan()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-xs transition flex items-center justify-center gap-2 shrink-0">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i>
+                            <span>Buat Tagihan Massal (Desember 2026)</span>
+                        </button>
+                    </div>
+
+                    <!-- Filter Bar -->
+                    <div class="bg-white p-3.5 rounded-2xl appsheet-shadow border border-slate-100 space-y-3">
+                        <div class="relative">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                            <input type="text" value="${filters.tagihanSearch}" oninput="filters.tagihanSearch = this.value; renderCurrentView();"
+                                placeholder="Cari nama pelanggan, bulan, atau ID invoice..."
+                                class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition">
+                        </div>
+                        <div class="flex items-center gap-2">
+                            ${['Semua', 'Belum Bayar', 'Lunas'].map(st => `
+                                <button onclick="filters.tagihanStatus = '${st}'; renderCurrentView();"
+                                    class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition ${filters.tagihanStatus === st ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
+                                    ${st}
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    <!-- Invoice Cards -->
+                    <div class="space-y-3">
+                        ${filtered.length === 0 ? `
+                            <div class="bg-white p-8 rounded-2xl text-center text-slate-400 text-sm border border-slate-100">
+                                Tidak ada data tagihan yang sesuai.
+                            </div>
+                        ` : filtered.map(t => {
+                            const plg = getPelangganById(t.id_pelanggan);
+                            const isLunas = t.status_bayar === 'Lunas';
+
+                            return `
+                                <div class="bg-white rounded-2xl p-4 appsheet-shadow border border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                    <div class="space-y-1">
+                                        <div class="flex items-center gap-2">
+                                            <span class="text-[11px] font-mono text-slate-400">${t.id}</span>
+                                            <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${isLunas ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
+                                                ${t.status_bayar}
+                                            </span>
+                                        </div>
+                                        <h4 class="font-bold text-slate-800 text-base">${plg.nama}</h4>
+                                        <p class="text-xs text-slate-500">
+                                            Periode: <b class="text-slate-700">${t.bulan_tahun}</b> • Tagihan: <b class="text-blue-700 text-sm">${formatRupiah(t.nominal)}</b>
+                                        </p>
+                                        ${isLunas ? `
+                                            <p class="text-[11px] text-emerald-600"><i class="fa-solid fa-check-circle mr-1"></i>Dibayar tgl ${t.tgl_bayar} (${t.metode_bayar})</p>
+                                        ` : ''}
+                                    </div>
+
+                                    <div class="flex flex-wrap items-center gap-2 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+                                        <button onclick="kirimWhatsAppTagihan('${t.id}')" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white text-xs font-semibold transition flex items-center gap-1.5">
+                                            <i class="fa-brands fa-whatsapp text-sm"></i>
+                                            <span>Kirim WA</span>
+                                        </button>
+                                        ${!isLunas ? `
+                                            <button onclick="tandaiLunas('${t.id}')" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition flex items-center gap-1.5 shadow-xs">
+                                                <i class="fa-solid fa-check"></i>
+                                                <span>Tandai Lunas</span>
+                                            </button>
+                                        ` : ''}
+                                        <button onclick="deleteTagihan('${t.id}')" title="Hapus Tagihan" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-rose-100 text-slate-500 hover:text-rose-600 flex items-center justify-center transition">
+                                            <i class="fa-solid fa-trash text-xs"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function generateMassalTagihan() {
+            if (!requireAdminAccess()) return;
+            const targetBulan = 'Desember 2026';
+            const pelangganAktif = db.pelanggan.filter(p => p.status === 'Aktif');
+            let createdCount = 0;
+
+            pelangganAktif.forEach(plg => {
+                const alreadyExists = db.tagihan.some(t => t.id_pelanggan === plg.id && t.bulan_tahun === targetBulan);
+                if (!alreadyExists) {
+                    const pkt = getPaketById(plg.id_paket);
+                    db.tagihan.unshift({
+                        id: generateId('INV-202612', db.tagihan),
+                        id_pelanggan: plg.id,
+                        bulan_tahun: targetBulan,
+                        nominal: pkt.harga,
+                        status_bayar: 'Belum Bayar',
+                        tgl_bayar: '',
+                        metode_bayar: '-'
+                    });
+                    createdCount++;
+                }
+            });
+
+            if (createdCount > 0) {
+                saveDatabase();
+                renderCurrentView();
+                showToast(`Berhasil membuat ${createdCount} tagihan baru untuk ${targetBulan}!`);
+            } else {
+                showToast(`Semua pelanggan Aktif sudah memiliki tagihan untuk ${targetBulan}.`, 'warning');
+            }
+        }
+
+        function tandaiLunas(id) {
+            if (!requireAdminAccess()) return;
+            const idx = db.tagihan.findIndex(t => t.id === id);
+            if (idx === -1) return;
+
+            openModal('Konfirmasi Pembayaran', `
+                <form onsubmit="prosesLunas(event, '${id}')" class="space-y-4 text-sm">
+                    <p class="text-slate-600 text-xs">Pilih metode pembayaran untuk menyelesaikan tagihan <b>${db.tagihan[idx].id}</b> sebesar <b>${formatRupiah(db.tagihan[idx].nominal)}</b>:</p>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Metode Pembayaran</label>
+                        <select name="metode_bayar" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                            <option value="Transfer Bank">Transfer Bank</option>
+                            <option value="Tunai / Cash">Tunai / Cash</option>
+                            <option value="QRIS / E-Wallet">QRIS / E-Wallet</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Bayar</label>
+                        <input type="date" name="tgl_bayar" value="${new Date().toISOString().split('T')[0]}" required
+                            class="w-full px-3.5 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div class="flex gap-2 pt-2">
+                        <button type="button" onclick="closeModal()" class="flex-1 py-2.5 bg-slate-100 text-slate-700 rounded-xl font-semibold">Batal</button>
+                        <button type="submit" class="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-semibold">Simpan Lunas</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function prosesLunas(e, id) {
+            e.preventDefault();
+            if (!requireAdminAccess()) return;
+            const fd = new FormData(e.target);
+            const idx = db.tagihan.findIndex(t => t.id === id);
+            if (idx !== -1) {
+                db.tagihan[idx].status_bayar = 'Lunas';
+                db.tagihan[idx].metode_bayar = fd.get('metode_bayar');
+                db.tagihan[idx].tgl_bayar = fd.get('tgl_bayar');
+                saveDatabase();
+                closeModal();
+                renderCurrentView();
+                showToast('Status tagihan diperbarui menjadi Lunas.');
+            }
+        }
+
+        function kirimWhatsAppTagihan(id) {
+            if (!requireAdminAccess()) return;
+            const t = db.tagihan.find(item => item.id === id);
+            if (!t) return;
+            const plg = getPelangganById(t.id_pelanggan);
+            const pkt = getPaketById(plg.id_paket);
+
+            const pesan = `Halo Kak *${plg.nama}*,\n\nBerikut rincian tagihan layanan internet Anda:\n• ID Pelanggan: ${plg.id}\n• Paket: ${pkt.nama} (${pkt.kecepatan})\n• Periode: *${t.bulan_tahun}*\n• Nominal: *${formatRupiah(t.nominal)}*\n• Status: *${t.status_bayar}*\n\nTerima kasih telah menggunakan layanan internet kami.`;
+
+            const waUrl = `https://wa.me/${plg.no_wa}?text=${encodeURIComponent(pesan)}`;
+            window.open(waUrl, '_blank');
+        }
+
+        function openTagihanForm() {
+            if (!requireAdminAccess()) return;
+            const body = `
+                <form onsubmit="saveTagihan(event)" class="space-y-3.5 text-sm">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Pilih Pelanggan *</label>
+                        <select name="id_pelanggan" id="select-plg-tagihan" onchange="autoFillNominalTagihan()" required
+                            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                            ${db.pelanggan.map(p => {
+                                const pkt = getPaketById(p.id_paket);
+                                return `<option value="${p.id}" data-harga="${pkt.harga}">${p.nama} (${pkt.nama})</option>`;
+                            }).join('')}
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Bulan & Tahun *</label>
+                            <input type="text" name="bulan_tahun" required value="Desember 2026"
+                                class="w-full px-3.5 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Nominal (Rp) *</label>
+                            <input type="number" name="nominal" id="input-nominal-tagihan" required value="${getPaketById(db.pelanggan[0]?.id_paket).harga}"
+                                class="w-full px-3.5 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Status Pembayaran</label>
+                        <select name="status_bayar" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                            <option value="Belum Bayar">Belum Bayar</option>
+                            <option value="Lunas">Lunas</option>
+                        </select>
+                    </div>
+                    <div class="flex gap-2 pt-2">
+                        <button type="button" onclick="closeModal()" class="flex-1 py-2.5 bg-slate-100 text-slate-700 rounded-xl font-semibold">Batal</button>
+                        <button type="submit" class="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold">Buat Tagihan</button>
+                    </div>
+                </form>
+            `;
+            openModal('Buat Tagihan Manual', body);
+        }
+
+        function autoFillNominalTagihan() {
+            const sel = document.getElementById('select-plg-tagihan');
+            const harga = sel.options[sel.selectedIndex]?.dataset?.harga || 0;
+            document.getElementById('input-nominal-tagihan').value = harga;
+        }
+
+        function saveTagihan(e) {
+            e.preventDefault();
+            if (!requireAdminAccess()) return;
+            const fd = new FormData(e.target);
+            const status = fd.get('status_bayar');
+
+            db.tagihan.unshift({
+                id: generateId('INV', db.tagihan),
+                id_pelanggan: fd.get('id_pelanggan'),
+                bulan_tahun: fd.get('bulan_tahun').trim(),
+                nominal: Number(fd.get('nominal')),
+                status_bayar: status,
+                tgl_bayar: status === 'Lunas' ? new Date().toISOString().split('T')[0] : '',
+                metode_bayar: status === 'Lunas' ? 'Tunai / Manual' : '-'
+            });
+
+            saveDatabase();
+            closeModal();
+            renderCurrentView();
+            showToast('Tagihan baru berhasil dibuat.');
+        }
+
+        function deleteTagihan(id) {
+            if (!requireAdminAccess()) return;
+            db.tagihan = db.tagihan.filter(t => t.id !== id);
+            saveDatabase();
+            renderCurrentView();
+            showToast('Data tagihan dihapus.', 'warning');
+        }
+
+        // ==========================================
+        // 7. VIEW: TIKET GANGGUAN
+        // ==========================================
+        function renderTiket(container) {
+            const filtered = db.tiket.filter(t => filters.tiketStatus === 'Semua' || t.status_tiket === filters.tiketStatus);
+
+            container.innerHTML = `
+                <div class="space-y-4">
+                    <!-- Filter Status -->
+                    <div class="bg-white p-3.5 rounded-2xl appsheet-shadow border border-slate-100 flex items-center gap-2 overflow-x-auto">
+                        ${['Semua', 'Terbuka', 'Proses', 'Selesai'].map(st => `
+                            <button onclick="filters.tiketStatus = '${st}'; renderCurrentView();"
+                                class="px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition ${filters.tiketStatus === st ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
+                                ${st}
+                            </button>
+                        `).join('')}
+                    </div>
+
+                    <!-- Ticket Cards -->
+                    <div class="space-y-3">
+                        ${filtered.length === 0 ? `
+                            <div class="bg-white p-8 rounded-2xl text-center text-slate-400 text-sm border border-slate-100">
+                                Tidak ada tiket gangguan pada kategori ini.
+                            </div>
+                        ` : filtered.map(t => {
+                            const plg = getPelangganById(t.id_pelanggan);
+                            const badgeStyle = t.status_tiket === 'Terbuka'
+                                ? 'bg-rose-100 text-rose-700'
+                                : t.status_tiket === 'Proses'
+                                ? 'bg-amber-100 text-amber-700'
+                                : 'bg-emerald-100 text-emerald-700';
+
+                            return `
+                                <div class="bg-white rounded-2xl p-4 appsheet-shadow border border-slate-100 space-y-3">
+                                    <div class="flex items-start justify-between gap-2">
+                                        <div>
+                                            <div class="flex items-center gap-2">
+                                                <span class="text-[11px] font-mono text-slate-400">${t.id}</span>
+                                                <span class="text-[11px] text-slate-400">• ${t.tanggal_lapor}</span>
+                                            </div>
+                                            <h4 class="font-bold text-slate-800 text-base mt-0.5">${plg.nama}</h4>
+                                            <p class="text-xs text-slate-500">${plg.alamat} (ODP: ${plg.odp})</p>
+                                        </div>
+                                        <span class="text-xs font-bold px-3 py-1 rounded-full ${badgeStyle} shrink-0">${t.status_tiket}</span>
+                                    </div>
+
+                                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-100 text-xs">
+                                        <span class="text-slate-400 font-semibold block mb-0.5">Keluhan Pelanggan:</span>
+                                        <p class="text-slate-700 font-medium">${t.keluhan}</p>
+                                        ${t.catatan_perbaikan ? `
+                                            <div class="mt-2 pt-2 border-t border-slate-200/70">
+                                                <span class="text-blue-600 font-semibold block mb-0.5">Catatan Teknisi:</span>
+                                                <p class="text-slate-600">${t.catatan_perbaikan}</p>
+                                            </div>
+                                        ` : ''}
+                                    </div>
+
+                                    <div class="flex items-center justify-between pt-1">
+                                        <span class="text-xs text-slate-500">
+                                            <i class="fa-solid fa-user-gear text-blue-600 mr-1"></i> Teknisi: <b class="text-slate-700">${t.teknisi || 'Belum ditugaskan'}</b>
+                                        </span>
+                                        <div class="flex items-center gap-1.5">
+                                            ${plg.koordinat ? `
+                                                <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(plg.koordinat)}" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-sky-50 text-sky-700 hover:bg-sky-600 hover:text-white text-xs font-semibold transition">
+                                                    <i class="fa-solid fa-location-arrow"></i> Lokasi
+                                                </a>
+                                            ` : ''}
+                                            <button onclick="openTiketForm('${t.id}')" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">
+                                                Update Tiket
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function openTiketForPelanggan(pelangganId) {
+            openTiketForm(null, pelangganId);
+        }
+
+        function openTiketForm(editId = null, preselectedPelangganId = null) {
+            const isEdit = Boolean(editId);
+            const data = isEdit ? db.tiket.find(t => t.id === editId) : {
+                id_pelanggan: preselectedPelangganId || db.pelanggan[0]?.id || '',
+                tanggal_lapor: new Date().toISOString().split('T')[0],
+                keluhan: '',
+                status_tiket: 'Terbuka',
+                teknisi: currentUser && currentUser.role === 'teknisi' ? currentUser.name : 'Andi Pratama',
+                catatan_perbaikan: ''
+            };
+
+            const body = `
+                <form onsubmit="saveTiket(event, '${editId || ''}')" class="space-y-3.5 text-sm">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Pelanggan Terdampak *</label>
+                        <select name="id_pelanggan" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                            ${db.pelanggan.map(p => `
+                                <option value="${p.id}" ${p.id === data.id_pelanggan ? 'selected' : ''}>${p.nama} (${p.odp})</option>
+                            `).join('')}
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Lapor</label>
+                            <input type="date" name="tanggal_lapor" value="${data.tanggal_lapor}" required
+                                class="w-full px-3.5 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Status Tiket</label>
+                            <select name="status_tiket" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                                ${['Terbuka', 'Proses', 'Selesai'].map(st => `
+                                    <option value="${st}" ${st === data.status_tiket ? 'selected' : ''}>${st}</option>
+                                `).join('')}
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Teknisi Bertugas</label>
+                        <input type="text" name="teknisi" value="${data.teknisi}" placeholder="Nama teknisi"
+                            class="w-full px-3.5 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Deskripsi Keluhan *</label>
+                        <textarea name="keluhan" required rows="2" placeholder="Contoh: Lampu LOS merah / internet putus..."
+                            class="w-full px-3.5 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">${data.keluhan}</textarea>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Catatan Tindakan / Perbaikan Teknisi</label>
+                        <textarea name="catatan_perbaikan" rows="2" placeholder="Diisi oleh teknisi saat/setelah penanganan..."
+                            class="w-full px-3.5 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">${data.catatan_perbaikan || ''}</textarea>
+                    </div>
+                    <div class="flex gap-2 pt-2">
+                        <button type="button" onclick="closeModal()" class="flex-1 py-2.5 bg-slate-100 text-slate-700 rounded-xl font-semibold">Batal</button>
+                        <button type="submit" class="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold">Simpan Tiket</button>
+                    </div>
+                </form>
+            `;
+            openModal(isEdit ? 'Update Tiket Gangguan' : 'Buat Laporan Gangguan Baru', body);
+        }
+
+        function saveTiket(e, editId) {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const payload = {
+                id_pelanggan: fd.get('id_pelanggan'),
+                tanggal_lapor: fd.get('tanggal_lapor'),
+                status_tiket: fd.get('status_tiket'),
+                teknisi: fd.get('teknisi').trim(),
+                keluhan: fd.get('keluhan').trim(),
+                catatan_perbaikan: fd.get('catatan_perbaikan').trim()
+            };
+
+            if (editId) {
+                const idx = db.tiket.findIndex(t => t.id === editId);
+                if (idx !== -1) db.tiket[idx] = { ...db.tiket[idx], ...payload };
+                showToast('Tiket gangguan berhasil diperbarui.');
+            } else {
+                payload.id = generateId('TKT', db.tiket);
+                db.tiket.unshift(payload);
+                showToast('Tiket gangguan baru berhasil dibuat.');
+            }
+
+            saveDatabase();
+            closeModal();
+            renderCurrentView();
+        }
+
+        // ==========================================
+        // 8. VIEW: MASTER PAKET INTERNET
+        // ==========================================
+        function renderPaket(container) {
+            if (!requireAdminAccess()) return;
+            container.innerHTML = `
+                <div class="space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        ${db.paket.map(pkt => {
+                            const jumlahPengguna = db.pelanggan.filter(p => p.id_paket === pkt.id).length;
+                            return `
+                                <div class="bg-white rounded-2xl p-5 appsheet-shadow border border-slate-100 flex flex-col justify-between relative overflow-hidden">
+                                    <div class="absolute top-0 right-0 bg-blue-600 text-white text-[10px] font-bold px-3 py-1 rounded-bl-xl">
+                                        ${pkt.kecepatan}
+                                    </div>
+                                    <div>
+                                        <span class="text-xs font-mono text-slate-400">${pkt.id}</span>
+                                        <h4 class="font-bold text-lg text-slate-800 mt-1">${pkt.nama}</h4>
+                                        <p class="text-2xl font-extrabold text-blue-600 mt-2">${formatRupiah(pkt.harga)}<span class="text-xs font-normal text-slate-400">/bulan</span></p>
+                                        <p class="text-xs text-slate-500 mt-3 leading-relaxed">${pkt.keterangan || 'Layanan internet broadband unlimited.'}</p>
+                                    </div>
+                                    <div class="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between">
+                                        <span class="text-xs font-semibold text-slate-600"><i class="fa-solid fa-users text-blue-500 mr-1"></i> ${jumlahPengguna} Pelanggan</span>
+                                        <div class="flex gap-1">
+                                            <button onclick="openPaketForm('${pkt.id}')" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-blue-100 text-slate-600 hover:text-blue-700 flex items-center justify-center transition">
+                                                <i class="fa-solid fa-pen text-xs"></i>
+                                            </button>
+                                            <button onclick="deletePaket('${pkt.id}')" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-700 flex items-center justify-center transition">
+                                                <i class="fa-solid fa-trash text-xs"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function openPaketForm(editId = null) {
+            if (!requireAdminAccess()) return;
+            const isEdit = Boolean(editId);
+            const data = isEdit ? getPaketById(editId) : { nama: '', kecepatan: '', harga: 150000, keterangan: '' };
+
+            const body = `
+                <form onsubmit="savePaket(event, '${editId || ''}')" class="space-y-3.5 text-sm">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Paket *</label>
+                        <input type="text" name="nama" required value="${data.nama}" placeholder="Contoh: Paket Super Gamer"
+                            class="w-full px-3.5 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Kecepatan *</label>
+                            <input type="text" name="kecepatan" required value="${data.kecepatan}" placeholder="Contoh: 30 Mbps"
+                                class="w-full px-3.5 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Harga Bulanan (Rp) *</label>
+                            <input type="number" name="harga" required value="${data.harga}"
+                                class="w-full px-3.5 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Keterangan Layanan</label>
+                        <textarea name="keterangan" rows="2" placeholder="Deskripsi singkat paket..."
+                            class="w-full px-3.5 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">${data.keterangan || ''}</textarea>
+                    </div>
+                    <div class="flex gap-2 pt-2">
+                        <button type="button" onclick="closeModal()" class="flex-1 py-2.5 bg-slate-100 text-slate-700 rounded-xl font-semibold">Batal</button>
+                        <button type="submit" class="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold">Simpan Paket</button>
+                    </div>
+                </form>
+            `;
+            openModal(isEdit ? 'Edit Paket Internet' : 'Tambah Paket Baru', body);
+        }
+
+        function savePaket(e, editId) {
+            e.preventDefault();
+            if (!requireAdminAccess()) return;
+            const fd = new FormData(e.target);
+            const payload = {
+                nama: fd.get('nama').trim(),
+                kecepatan: fd.get('kecepatan').trim(),
+                harga: Number(fd.get('harga')),
+                keterangan: fd.get('keterangan').trim()
+            };
+
+            if (editId) {
+                const idx = db.paket.findIndex(p => p.id === editId);
+                if (idx !== -1) db.paket[idx] = { ...db.paket[idx], ...payload };
+                showToast('Paket internet diperbarui.');
+            } else {
+                payload.id = 'PKT-' + String(db.paket.length + 1).padStart(2, '0');
+                db.paket.push(payload);
+                showToast('Paket internet baru ditambahkan.');
+            }
+
+            saveDatabase();
+            closeModal();
+            renderCurrentView();
+        }
+
+        function deletePaket(id) {
+            if (!requireAdminAccess()) return;
+            const dipakai = db.pelanggan.some(p => p.id_paket === id);
+            if (dipakai) {
+                showToast('Paket tidak bisa dihapus karena masih digunakan oleh pelanggan.', 'error');
+                return;
+            }
+            db.paket = db.paket.filter(p => p.id !== id);
+            saveDatabase();
+            renderCurrentView();
+            showToast('Paket internet dihapus.', 'warning');
+        }
+
+        // ==========================================
+        // 9. MODAL & RESET CONTROLS
+        // ==========================================
+        function openModal(title, htmlContent) {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-body').innerHTML = htmlContent;
+            document.getElementById('modal-overlay').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('modal-overlay').classList.add('hidden');
+        }
+
+        function downloadHtmlFile() {
+            try {
+                const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+                const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = 'netmanager-app.html';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                showToast('File netmanager-app.html berhasil diunduh.');
+            } catch (e) {
+                showToast('Gagal mengunduh file HTML.', 'error');
+            }
+        }
+
+        function confirmResetData() {
+            if (!requireAdminAccess()) return;
+            openModal('Reset Data Demo', `
+                <div class="space-y-4 text-center">
+                    <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mx-auto text-xl">
+                        <i class="fa-solid fa-rotate-left"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-slate-800">Kembalikan ke Data Contoh Awal?</h4>
+                        <p class="text-xs text-slate-500 mt-1">Semua perubahan data pelanggan, tagihan, dan tiket yang Anda buat akan direset ke data bawaan.</p>
+                    </div>
+                    <div class="flex gap-2 pt-2">
+                        <button onclick="closeModal()" class="flex-1 py-2.5 bg-slate-100 text-slate-700 rounded-xl font-semibold text-sm">Batal</button>
+                        <button onclick="executeResetData()" class="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold text-sm">Ya, Reset Data</button>
+                    </div>
+                </div>
+            `);
+        }
+
+        function executeResetData() {
+            if (!requireAdminAccess()) return;
+            localStorage.removeItem(STORAGE_KEY);
+            db = JSON.parse(JSON.stringify(defaultData));
+            saveDatabase();
+            closeModal();
+            renderCurrentView();
+            showToast('Database berhasil dikembalikan ke data awal.');
+        }
+
+        // Close modal on backdrop click
+        document.getElementById('modal-overlay').addEventListener('click', function(e) {
+            if (e.target === this) closeModal();
+        });
+
+        // Initialize App based on active session
+        initializeAuthenticatedApp();
+    </script>
+</body>
+</html>
